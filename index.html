@@ -1,0 +1,273 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>SmartPOS X</title>
+
+<style>
+body{
+margin:0;
+font-family:Arial, sans-serif;
+background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+color:white;
+}
+
+/* NAV */
+nav{
+background:rgba(0,0,0,0.6);
+padding:15px;
+display:flex;
+justify-content:space-between;
+align-items:center;
+}
+
+nav button{
+background:#00c6ff;
+border:none;
+padding:8px 15px;
+border-radius:5px;
+cursor:pointer;
+}
+
+/* SECTION */
+section{
+display:none;
+padding:40px;
+}
+
+.active{
+display:block;
+}
+
+/* CARD */
+.card{
+background:rgba(255,255,255,0.1);
+backdrop-filter:blur(10px);
+padding:30px;
+border-radius:15px;
+width:300px;
+margin:auto;
+}
+
+input{
+width:100%;
+padding:10px;
+margin:5px 0;
+border:none;
+border-radius:5px;
+}
+
+button{
+padding:10px;
+border:none;
+border-radius:5px;
+cursor:pointer;
+}
+
+.primary{
+background:#00c6ff;
+color:white;
+width:100%;
+}
+
+.danger{
+background:#ff4b5c;
+color:white;
+}
+
+.success{
+background:#00ff95;
+}
+
+table{
+width:100%;
+margin-top:20px;
+background:white;
+color:black;
+border-collapse:collapse;
+}
+
+th,td{
+padding:10px;
+border:1px solid #ddd;
+}
+
+.landing{
+text-align:center;
+padding-top:100px;
+}
+</style>
+</head>
+
+<body>
+
+<nav>
+<div><b>SMARTPOS X</b></div>
+<div>
+<button onclick="showSection('login')">Login</button>
+<button onclick="showSection('register')">Daftar</button>
+<button onclick="logout()">Logout</button>
+</div>
+</nav>
+
+<!-- LANDING -->
+<section id="home" class="active landing">
+<h1>SMARTPOS X</h1>
+<p>Aplikasi Kasir Digital Modern</p>
+<button class="primary" onclick="showSection('login')">Masuk Sekarang</button>
+</section>
+
+<!-- LOGIN -->
+<section id="login">
+<div class="card">
+<h2>Login</h2>
+<input type="email" id="loginEmail" placeholder="Email">
+<input type="password" id="loginPassword" placeholder="Password">
+<button class="primary" onclick="login()">Login</button>
+<p>Belum punya akun? <a href="#" onclick="showSection('register')">Daftar</a></p>
+</div>
+</section>
+
+<!-- REGISTER -->
+<section id="register">
+<div class="card">
+<h2>Daftar Akun</h2>
+<input type="text" id="regName" placeholder="Nama">
+<input type="email" id="regEmail" placeholder="Email">
+<input type="password" id="regPassword" placeholder="Password">
+<button class="primary" onclick="register()">Daftar</button>
+</div>
+</section>
+
+<!-- DASHBOARD -->
+<section id="dashboard">
+<h2>Dashboard</h2>
+<p id="welcome"></p>
+
+<h3>Edit Profile</h3>
+<input type="text" id="editName">
+<input type="email" id="editEmail">
+<button class="success" onclick="saveProfile()">Simpan Perubahan</button>
+
+<h3>Tambah Produk</h3>
+<input type="text" id="productName" placeholder="Nama Produk">
+<input type="number" id="productPrice" placeholder="Harga">
+<button class="primary" onclick="addProduct()">Tambah</button>
+
+<table>
+<thead>
+<tr>
+<th>Nama</th>
+<th>Harga</th>
+<th>Aksi</th>
+</tr>
+</thead>
+<tbody id="productList"></tbody>
+</table>
+</section>
+
+<script>
+
+let currentUser = null;
+
+function showSection(id){
+document.querySelectorAll("section").forEach(sec=>sec.classList.remove("active"));
+document.getElementById(id).classList.add("active");
+}
+
+function register(){
+let name = regName.value;
+let email = regEmail.value;
+let pass = regPassword.value;
+
+if(!name || !email || !pass){
+alert("Isi semua data!");
+return;
+}
+
+let users = JSON.parse(localStorage.getItem("users")) || [];
+users.push({name,email,pass});
+localStorage.setItem("users",JSON.stringify(users));
+alert("Berhasil daftar!");
+showSection("login");
+}
+
+function login(){
+let email = loginEmail.value;
+let pass = loginPassword.value;
+
+let users = JSON.parse(localStorage.getItem("users")) || [];
+
+let user = users.find(u=>u.email===email && u.pass===pass);
+
+if(user){
+currentUser = user;
+document.getElementById("welcome").innerText="Selamat Datang, "+user.name;
+editName.value=user.name;
+editEmail.value=user.email;
+showSection("dashboard");
+loadProducts();
+}else{
+alert("Akun tidak ditemukan!");
+}
+}
+
+function logout(){
+currentUser=null;
+showSection("home");
+}
+
+function saveProfile(){
+currentUser.name=editName.value;
+currentUser.email=editEmail.value;
+
+let users = JSON.parse(localStorage.getItem("users"));
+users = users.map(u=>u.email===currentUser.email?currentUser:u);
+localStorage.setItem("users",JSON.stringify(users));
+alert("Profile diperbarui!");
+}
+
+function addProduct(){
+let name = productName.value;
+let price = productPrice.value;
+
+if(!name || !price){
+alert("Isi data produk!");
+return;
+}
+
+let products = JSON.parse(localStorage.getItem("products")) || [];
+products.push({name,price});
+localStorage.setItem("products",JSON.stringify(products));
+loadProducts();
+}
+
+function loadProducts(){
+let products = JSON.parse(localStorage.getItem("products")) || [];
+let list="";
+products.forEach((p,i)=>{
+list+=`
+<tr>
+<td>${p.name}</td>
+<td>Rp ${p.price}</td>
+<td>
+<button onclick="deleteProduct(${i})" class="danger">Hapus</button>
+</td>
+</tr>
+`;
+});
+document.getElementById("productList").innerHTML=list;
+}
+
+function deleteProduct(i){
+let products = JSON.parse(localStorage.getItem("products"));
+products.splice(i,1);
+localStorage.setItem("products",JSON.stringify(products));
+loadProducts();
+}
+
+</script>
+
+</body>
+</html>
